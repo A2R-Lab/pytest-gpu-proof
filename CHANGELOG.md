@@ -4,6 +4,13 @@ All notable changes to pytest-gpu-proof are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/); versions follow
 [SemVer](https://semver.org/) (pre-1.0: minor bumps may break).
 
+## Unreleased
+
+- The verifier retries the fetch of a signer's public keys from GitHub three
+  times, after 2, 5 and 10 seconds, before failing. GitHub returns a transient
+  404 for that URL now and then, which failed valid receipts. A failed fetch is
+  never treated as success.
+
 ## [0.5.2] — 2026-12-02
 
 - Verifier policy can opt into `warn_on_age: true` for historical evidence.

@@ -10,6 +10,7 @@ import base64
 import hashlib
 import os
 import re
+import time
 from pathlib import Path
 from typing import List, Optional
 from urllib.request import urlopen
@@ -116,6 +117,9 @@ def _parse_pubkey_line(line: str):
         return None
 
 
+# Seconds to wait before each attempt at the key URL.
+_KEY_FETCH_PAUSES = (0, 2, 5, 10)
+
 _GITHUB_USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}$")
 
 
@@ -123,12 +127,22 @@ def fetch_github_public_keys(username: str) -> List:
     if not _GITHUB_USERNAME_RE.match(username):
         raise VerifierError(f"invalid GitHub username: {username!r}")
     url = f"https://github.com/{username}.keys"
-    try:
-        with urlopen(url, timeout=10) as resp:
-            content = resp.read(1024 * 1024).decode()
-    except Exception as e:
+    # GitHub answers this URL with a transient 404 or a timeout now and then.
+    # Retry before failing; a wrong answer is never accepted, only asked again.
+    content = None
+    for attempt, pause in enumerate(_KEY_FETCH_PAUSES):
+        if pause:
+            time.sleep(pause)
+        try:
+            with urlopen(url, timeout=10) as resp:
+                content = resp.read(1024 * 1024).decode()
+            break
+        except Exception as e:
+            error = e
+    if content is None:
         raise VerifierError(
-            f"Could not fetch public keys for GitHub user {username!r}: {e}"
+            f"Could not fetch public keys for GitHub user {username!r} "
+            f"after {len(_KEY_FETCH_PAUSES)} attempts: {error}"
         )
 
     keys = [_parse_pubkey_line(line) for line in content.splitlines()]
