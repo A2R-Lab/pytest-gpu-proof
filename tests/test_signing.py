@@ -250,12 +250,17 @@ def test_parse_and_fetch_github_keys(monkeypatch, ssh_key_file):
 
 
 def test_fetch_github_keys_errors(monkeypatch):
+    calls = []
+
     def network_error(*args, **kwargs):
+        calls.append(1)
         raise OSError("offline")
 
+    monkeypatch.setattr("pytest_gpu_proof.signers.ed25519.time.sleep", lambda s: None)
     monkeypatch.setattr("pytest_gpu_proof.signers.ed25519.urlopen", network_error)
-    with pytest.raises(VerifierError, match="Could not fetch"):
+    with pytest.raises(VerifierError, match="Could not fetch.*after 4 attempts"):
         fetch_github_public_keys("alice")
+    assert len(calls) == 4
 
     class Empty:
         def __enter__(self):
@@ -270,3 +275,32 @@ def test_fetch_github_keys_errors(monkeypatch):
     monkeypatch.setattr("pytest_gpu_proof.signers.ed25519.urlopen", lambda *a, **k: Empty())
     with pytest.raises(VerifierError, match="No usable"):
         fetch_github_public_keys("alice")
+
+
+def test_fetch_github_keys_retries_a_transient_failure(monkeypatch, ssh_key_file):
+    from urllib.error import HTTPError
+
+    _, private_key = ssh_key_file
+    line = private_key.public_key().public_bytes(Encoding.OpenSSH, PublicFormat.OpenSSH).decode()
+    pauses, calls = [], []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n):
+            return line.encode()
+
+    def flaky(url, timeout):
+        calls.append(url)
+        if len(calls) < 3:
+            raise HTTPError(url, 404, "Not Found", None, None)
+        return Response()
+
+    monkeypatch.setattr("pytest_gpu_proof.signers.ed25519.time.sleep", pauses.append)
+    monkeypatch.setattr("pytest_gpu_proof.signers.ed25519.urlopen", flaky)
+    assert len(fetch_github_public_keys("alice")) == 1
+    assert len(calls) == 3 and pauses == [2, 5]
