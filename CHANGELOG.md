@@ -4,7 +4,7 @@ All notable changes to pytest-gpu-proof are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/); versions follow
 [SemVer](https://semver.org/) (pre-1.0: minor bumps may break).
 
-## Unreleased
+## [0.5.3] — 2026-12-02
 
 - The verifier retries the fetch of a signer's public keys from GitHub three
   times, after 2, 5 and 10 seconds, before failing. GitHub returns a transient
