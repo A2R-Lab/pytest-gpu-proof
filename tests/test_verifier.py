@@ -142,7 +142,7 @@ def test_verify_fails_on_modified_receipt(good_receipt, tmp_git_repo):
             _verify(str(path), None, str(tmp_git_repo), "testuser", None)
 
 
-def test_verify_fails_on_stale_receipt(tmp_path, tmp_git_repo, signer_with_key):
+def test_verify_fails_on_stale_receipt(tmp_path, tmp_git_repo, signer_with_key, capsys):
     signer, public_key = signer_with_key
     # Genuinely-signed receipt whose ended_at is far in the past: every check
     # up to freshness must pass, and freshness must be the one that fails.
@@ -152,6 +152,12 @@ def test_verify_fails_on_stale_receipt(tmp_path, tmp_git_repo, signer_with_key):
     with _mock_github_keys(public_key):
         with pytest.raises(VerificationError, match=r"older than the 30-day policy"):
             _verify(str(path), None, str(tmp_git_repo), "testuser", 30)
+        policy = _policy(tmp_path, {"warn_on_age": True})
+        with pytest.raises(VerificationError, match="before its commit existed"):
+            _verify(str(path), policy, str(tmp_git_repo), "testuser", 30)
+        with patch("pytest_gpu_proof.verify.get_commit_time", return_value=1500000000):
+            _verify(str(path), policy, str(tmp_git_repo), "testuser", 30)
+        assert "WARNING: receipt is older" in capsys.readouterr().err
 
 
 def test_verify_max_age_zero_is_respected(tmp_path, tmp_git_repo, signer_with_key):
@@ -428,6 +434,7 @@ def test_policy_validation_errors(tmp_path, content, message):
         ({"allowed_signers": [""]}, "list of strings"),
         ({"allow_dirty": "yes"}, "boolean"),
         ({"allow_carried": 1}, "boolean"),
+        ({"warn_on_age": "true"}, "boolean"),
         ({"max_age_days": True}, "non-negative integer"),
         ({"carried_max_age_days": -1}, "non-negative integer"),
         ({"require_mode": "remote"}, "local.*ci-gpu"),

@@ -39,6 +39,7 @@ _POLICY_KEYS = {
     "required_shard_fingerprints",
     "required_test_manifest",
     "signer_mode",
+    "warn_on_age",
 }
 
 
@@ -87,7 +88,7 @@ def _load_policy(policy_path: Optional[str]) -> dict:
         "required_fingerprint_paths",
     ):
         string_list(name)
-    for name in ("allow_carried", "allow_dirty"):
+    for name in ("allow_carried", "allow_dirty", "warn_on_age"):
         if name in policy and type(policy[name]) is not bool:
             raise VerificationError(f"policy field {name!r} must be a boolean")
     for name in ("carried_max_age_days", "max_age_days"):
@@ -502,7 +503,7 @@ def _verify(
     if age < datetime.timedelta(minutes=-5):
         raise VerificationError("receipt timestamp is in the future")
     if age > datetime.timedelta(days=max_days):
-        raise VerificationError(f"receipt is older than the {max_days}-day policy")
+        _over_age(policy, f"receipt is older than the {max_days}-day policy")
     # A session cannot have started before the commit it attests to existed
     # (5 min of clock skew allowed). Cheap replay/forgery guard without a nonce.
     committed = get_commit_time(stored_sha, root)
@@ -515,6 +516,12 @@ def _verify(
                 f"({session.get('started_at')} < commit time {commit_dt:%Y-%m-%dT%H:%M:%SZ})")
     print(f"[gpu-proof] All {len(tests) - len(skipped)} executed test(s) passed")
     print("[gpu-proof] Receipt verified successfully.")
+
+
+def _over_age(policy: dict, message: str) -> None:
+    if not policy.get("warn_on_age", False):
+        raise VerificationError(message)
+    print(f"[gpu-proof] WARNING: {message}", file=sys.stderr)
 
 
 def _verify_shards(receipt: dict, root: str, policy: dict, max_days: int = 30) -> None:
@@ -583,8 +590,10 @@ def _verify_shards(receipt: dict, root: str, policy: dict, max_days: int = 30) -
             limit = policy.get("carried_max_age_days", min(30, max_days))
             if type(limit) is not int or limit < 0:
                 raise VerificationError("carried_max_age_days must be a non-negative integer")
-            if age < datetime.timedelta(minutes=-5) or age > datetime.timedelta(days=limit):
-                raise VerificationError(f"carried shard {name!r} is outside its age policy")
+            if age < datetime.timedelta(minutes=-5):
+                raise VerificationError(f"carried shard {name!r} timestamp is in the future")
+            if age > datetime.timedelta(days=limit):
+                _over_age(policy, f"carried shard {name!r} is outside its age policy ({limit} days)")
     if claimed != test_ids:
         raise VerificationError("shard membership does not exactly partition tests[]")
     if required and set(required) != names:

@@ -248,7 +248,7 @@ def test_carry_refuses_non_ancestor(tmp_path, tmp_git_repo, signer_with_key):
                       "old.json", repo_root=str(tmp_git_repo))
 
 
-def test_verify_rejects_stale_carried_shard(tmp_path, tmp_git_repo, signer_with_key):
+def test_verify_rejects_stale_carried_shard(tmp_path, tmp_git_repo, signer_with_key, capsys):
     signer, public_key, key_path = signer_with_key
     old, fresh = _carry_setup(tmp_path, tmp_git_repo, signer, old_days_ago=40.0)
     out = tmp_path / "merged.json"
@@ -261,6 +261,9 @@ def test_verify_rejects_stale_carried_shard(tmp_path, tmp_git_repo, signer_with_
                                       carried_max_age_days=30),
                     str(tmp_git_repo), "testuser", None)
         # a permissive age window accepts the same receipt
+        _verify(str(out), _policy(tmp_path, allow_carried=True, warn_on_age=True),
+                str(tmp_git_repo), "testuser", None)
+        assert "WARNING: carried shard" in capsys.readouterr().err
         _verify(str(out), _policy(tmp_path, allow_carried=True,
                                   carried_max_age_days=60),
                 str(tmp_git_repo), "testuser", None)
@@ -467,6 +470,9 @@ def test_direct_shard_validation_rejects_bad_carried_limit(
     )
     receipt = json.loads(path.read_text())
     receipt["shards"][0]["carried"] = {"original_ended_at": _utcstamp()}
+    receipt["shards"][0]["carried"]["original_ended_at"] = _utcstamp(days_ago=-1)
+    with pytest.raises(VerificationError, match="in the future"):
+        _verify_shards(receipt, str(tmp_git_repo), {"allow_carried": True, "warn_on_age": True})
     with pytest.raises(VerificationError, match="non-negative integer"):
         _verify_shards(
             receipt,

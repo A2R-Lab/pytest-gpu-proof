@@ -53,6 +53,7 @@ schema 3. Repositories that have finished migrating should pin
 | `allowed_key_fingerprints` | SSH SHA-256 fingerprints accepted in restricted mode |
 | `min_schema` | Minimum acceptable receipt schema version (1, 2, or 3) |
 | `max_age_days` | Maximum age of the merged/session receipt |
+| `warn_on_age` | Boolean, default false. Report an exceeded session or carried-shard age limit on stderr instead of failing. Future timestamps and all other verification errors remain fatal. |
 | `require_mode` | Required receipt mode: `local` or `ci-gpu` (a `ci-gpu` receipt additionally requires `allowed_key_fingerprints` and must be signed by a listed key) |
 | `allow_dirty` | Permit dirty recording or verification trees |
 | `required_fingerprint_paths` | Exact tracked path list |

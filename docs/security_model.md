@@ -36,7 +36,7 @@ Many GPU projects otherwise rely on an unaudited statement that someone ran
 tests locally. The receipt makes that workflow explicit and machine-checkable:
 
 - code drift invalidates the manifest;
-- stale receipts fail freshness policy;
+- stale receipts fail freshness policy by default; opting into advisory age accepts historical evidence, not evidence of current toolchain compatibility;
 - incomplete collections and setup/teardown failures are visible;
 - signer identity and key fingerprint are signed;
 - contributor receipts can be reviewed in open mode;
