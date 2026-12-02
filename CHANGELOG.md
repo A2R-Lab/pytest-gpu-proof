@@ -4,6 +4,11 @@ All notable changes to pytest-gpu-proof are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/); versions follow
 [SemVer](https://semver.org/) (pre-1.0: minor bumps may break).
 
+## Unreleased
+
+- Verifier policy can opt into `warn_on_age: true` for historical evidence.
+  Strict expiry remains the default. No receipt schema or signing change.
+
 ## [0.5.1] — 2026-11-03
 
 ### Added
