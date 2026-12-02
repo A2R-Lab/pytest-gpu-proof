@@ -835,7 +835,7 @@ it does not resist a dishonest signer.</p>
 tests locally. The receipt makes that workflow explicit and machine-checkable:</p>
 <ul>
 <li>code drift invalidates the manifest;</li>
-<li>stale receipts fail freshness policy;</li>
+<li>stale receipts fail freshness policy by default; opting into advisory age accepts historical evidence, not evidence of current toolchain compatibility;</li>
 <li>incomplete collections and setup/teardown failures are visible;</li>
 <li>signer identity and key fingerprint are signed;</li>
 <li>contributor receipts can be reviewed in open mode;</li>

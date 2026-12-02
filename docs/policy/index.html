@@ -750,6 +750,10 @@ schema 3. Repositories that have finished migrating should pin
 <td>Maximum age of the merged/session receipt</td>
 </tr>
 <tr>
+<td><code>warn_on_age</code></td>
+<td>Boolean, default false. Report an exceeded session or carried-shard age limit on stderr instead of failing. Future timestamps and all other verification errors remain fatal.</td>
+</tr>
+<tr>
 <td><code>require_mode</code></td>
 <td>Required receipt mode: <code>local</code> or <code>ci-gpu</code> (a <code>ci-gpu</code> receipt additionally requires <code>allowed_key_fingerprints</code> and must be signed by a listed key)</td>
 </tr>
