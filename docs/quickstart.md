@@ -7,7 +7,15 @@ python -m pip install pytest-gpu-proof
 ```
 
 Run the following commands from the root of the project whose code will be
-attested. It must be a Git repository.
+attested. You need:
+
+- a Git repository with your changes committed. The working tree must be
+  clean when you record and when you verify. Untracked files count, so list
+  build output and caches such as `.pytest_cache/` and `__pycache__/` in
+  `.gitignore`;
+- an SSH private-key file whose public key is registered on your GitHub
+  account;
+- network access to github.com when verifying.
 
 ## 2. Select and compare a GPU test
 
@@ -47,7 +55,7 @@ pytest tests/gpu \
 
 The command writes `gpu-proof.json` only after a complete selected collection
 has a terminal outcome. Setup failures, teardown failures, selected skips, and
-session failure are represented honestly.
+session failure are recorded as such.
 
 By default every Git-tracked file is fingerprinted. If runtime behavior also
 depends on generated or ignored inputs, name them explicitly:
@@ -74,7 +82,13 @@ git add gpu-proof.json
 git commit -m "Record local GPU correctness receipt"
 ```
 
+The checkout needs full history: the receipt names the commit before the one
+that adds it, and the verifier checks that it is an ancestor.
+
 ```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
 - uses: actions/setup-python@v5
   with:
     python-version: "3.12"
@@ -82,7 +96,8 @@ git commit -m "Record local GPU correctness receipt"
 - run: gpu-proof verify --receipt gpu-proof.json --repo .
 ```
 
-For a repository trust policy:
+For a repository trust policy, write it as JSON, or as YAML after installing
+`pytest-gpu-proof[yaml]`:
 
 ```yaml
 # gpu-proof-policy.yaml
@@ -94,6 +109,7 @@ allow_dirty: false
 ```
 
 ```yaml
+- run: pip install "pytest-gpu-proof[yaml]"
 - run: gpu-proof verify --receipt gpu-proof.json --repo . --policy gpu-proof-policy.yaml
 ```
 

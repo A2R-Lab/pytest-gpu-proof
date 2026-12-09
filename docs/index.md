@@ -8,7 +8,8 @@ workflow figure, paper, and introduction to the tool.
 The plugin turns an ordinary marked pytest run into a signed, reviewable
 artifact. The receipt binds a signer, exact test node IDs and outcomes, a Git
 commit, a source manifest, timestamps, and environment metadata. CPU-only CI
-validates those claims without importing CUDA or rerunning the GPU suite.
+checks the signature, the source fingerprint and the policy without importing
+CUDA or rerunning the GPU suite.
 
 ```text
 local or lab GPU                         ordinary CI runner
@@ -36,5 +37,5 @@ or exact SSH key fingerprints.
 - [Architecture](architecture.md): schema and data flow.
 - [Security model](security_model.md): exact guarantees and limits.
 
-Requirements: Python 3.10+, pytest 7+, and an SSH private-key file whose public
+Requirements: Python 3.9+, pytest 7+, and an SSH private-key file whose public
 key is registered on GitHub.

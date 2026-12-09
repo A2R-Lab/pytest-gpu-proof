@@ -1,7 +1,7 @@
 # CUDA JAX FFI matrix multiplication
 
 This example registers a CUDA typed FFI target with JAX, calls it through
-`jax.ffi.ffi_call`, and verifies it with `pytest-gpu-proof`.
+`jax.ffi.ffi_call`, and records a signed receipt of its test with `pytest-gpu-proof`.
 
 The exported Python operation is:
 

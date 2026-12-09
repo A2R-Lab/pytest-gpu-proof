@@ -24,7 +24,7 @@ state at this time**.
 | The tests are sufficient or scientifically valid | No |
 | The signer ran the tests exactly once | No |
 | GitHub account/key control maps to a legal identity | No |
-| A merged input shard's original signature was verified by the merger | No |
+| A merged input shard's original signature was verified by the merger | Only with `--verify-inputs` |
 
 This is not remote execution proof, a trusted execution environment, or
 hardware attestation. `--require-gpu` catches accidental GPU-less recording;
@@ -95,10 +95,10 @@ fingerprint from the key that actually verified the signature; pin
 
 ## Merge and carry-forward
 
-The merger records shard signer provenance but does not fetch keys or verify
-each input signature. The merger's signature attests to the union. A review
-workflow that needs independent shard authentication should verify every
-input before merging.
+The merger records shard signer provenance and its signature attests to the
+union. By default it does not fetch keys or verify each input signature. A
+review workflow that needs independent shard authentication should merge with
+`--verify-inputs`, which refuses any input that does not verify.
 
 Carry-forward means a test passed at an ancestor commit, with a clean working
 tree, and its declared shard inputs are byte-identical now. A receipt recorded

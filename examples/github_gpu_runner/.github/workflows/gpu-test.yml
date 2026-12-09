@@ -17,11 +17,11 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install dependencies
         run: |
-          pip install "git+https://github.com/A2R-Lab/pytest-gpu-proof.git"
+          pip install pytest-gpu-proof
           # Install your project's GPU dependencies here, e.g.:
           # pip install torch --index-url https://download.pytorch.org/whl/cu121
 
@@ -30,7 +30,8 @@ jobs:
           # The SSH private key used for signing.
           # Store it as a GitHub Actions secret (Settings → Secrets → Actions).
           # Generate with: ssh-keygen -t ed25519 -f ci-signing-key -N ""
-          # Add ci-signing-key.pub to GitHub (Settings → SSH keys) so verification works.
+          # Add ci-signing-key.pub to the GitHub account named below
+          # (Settings → SSH keys) so verification works.
           GPU_PROOF_KEY_DATA: ${{ secrets.GPU_PROOF_SIGNING_KEY }}
         run: |
           # Write the key to disk for the duration of this step
@@ -41,6 +42,7 @@ jobs:
             --gpu-proof-enable \
             --gpu-proof-mode=ci-gpu \
             --gpu-proof-key=/tmp/ci-signing-key \
+            --gpu-proof-github-user=YOUR_CI_ACCOUNT \
             --gpu-proof-out=gpu-proof.json \
             -v
 
@@ -54,7 +56,11 @@ jobs:
           retention-days: 90
 
       - name: Verify receipt (self-check)
+        # A ci-gpu receipt verifies only against a policy that lists the
+        # runner key in allowed_key_fingerprints and sets require_mode: ci-gpu.
+        # See docs/ci_gpu_mode.md for the policy file.
         run: |
           gpu-proof verify \
             --receipt gpu-proof.json \
-            --repo .
+            --repo . \
+            --policy gpu-proof-policy.json

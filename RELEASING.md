@@ -32,8 +32,8 @@ registers the name — no separate name registration step.
 
 ## Per release
 
-1. Update `version` in `pyproject.toml` and retitle the `unreleased` section
-   in `CHANGELOG.md` with the date. Commit via the normal branch → PR → CI
+1. Update `version` in `pyproject.toml` and add a dated section
+   for it at the top of `CHANGELOG.md`. Commit via the normal branch → PR → CI
    green → merge flow.
 2. Dry run: Actions → **Publish (TestPyPI)** → "Run workflow", then
    `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ pytest-gpu-proof`
@@ -52,6 +52,4 @@ registers the name — no separate name registration step.
 ## Versioning
 
 Pre-1.0 SemVer: patch = fixes, minor = features or breaking changes (called
-out in the CHANGELOG). Consumers pinning the git submodule are unaffected by
-PyPI releases; keep the two install paths (git submodule, PyPI) documented in
-the README.
+out in the CHANGELOG).

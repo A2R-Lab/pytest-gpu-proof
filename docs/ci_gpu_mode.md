@@ -5,7 +5,8 @@ Choose it when GPU tests must run on a controlled runner rather than a
 developer machine. The verifier binds the mode to the runner's signing key:
 a `ci-gpu` receipt verifies only when the repository policy lists
 `allowed_key_fingerprints` and the receipt was signed by one of them, so the
-label cannot be claimed by an arbitrary developer key.
+label cannot be claimed by an arbitrary developer key. Any holder of a listed
+key can still claim it.
 
 ## Dedicated signing identity
 

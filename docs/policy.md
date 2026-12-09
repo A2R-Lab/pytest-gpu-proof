@@ -20,7 +20,7 @@ allow_carried: false
 ```
 
 This works well for pull requests: the author signs with their own key and the
-reviewer sees exactly who attested to the run.
+reviewer sees which GitHub account's key signed the run.
 
 ## Restricted mode
 

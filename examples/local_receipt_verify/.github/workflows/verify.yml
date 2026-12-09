@@ -10,14 +10,18 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
+      # Full history: the receipt names an earlier commit and the verifier
+      # checks that it is an ancestor of HEAD.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install pytest-gpu-proof
-        run: pip install "git+https://github.com/A2R-Lab/pytest-gpu-proof.git"
+        run: pip install pytest-gpu-proof
 
       - name: Verify receipt
         # The receipt (gpu-proof.json) is committed to the repo.
