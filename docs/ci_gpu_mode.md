@@ -11,10 +11,13 @@ key can still claim it.
 ## Dedicated signing identity
 
 Create a dedicated key and register its public half on the GitHub account named
-in the receipt:
+in the receipt. Generate it outside any repository checkout, so the private
+key cannot be staged by accident:
 
 ```bash
+mkdir -p ~/gpu-proof-keys && cd ~/gpu-proof-keys
 ssh-keygen -t ed25519 -f ci-signing-key -N ""
+ssh-keygen -lf ci-signing-key.pub     # the fingerprint for the policy
 ```
 
 Store the private key as a protected CI secret. A simplified job is:
@@ -33,12 +36,12 @@ jobs:
         env:
           GPU_PROOF_KEY: ${{ secrets.GPU_PROOF_SIGNING_KEY }}
         run: |
-          trap 'rm -f /tmp/gpu-proof-key' EXIT
-          install -m 600 /dev/null /tmp/gpu-proof-key
-          printf '%s\n' "$GPU_PROOF_KEY" > /tmp/gpu-proof-key
+          KEY_FILE="$(mktemp "$RUNNER_TEMP/gpu-proof-key.XXXXXX")"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s\n' "$GPU_PROOF_KEY" > "$KEY_FILE"
           pytest tests/gpu --gpu-proof-enable \
             --gpu-proof-mode=ci-gpu \
-            --gpu-proof-key=/tmp/gpu-proof-key \
+            --gpu-proof-key="$KEY_FILE" \
             --gpu-proof-github-user=gpu-ci \
             --gpu-proof-out=gpu-proof.json
       - uses: actions/upload-artifact@v4
@@ -47,7 +50,8 @@ jobs:
           path: gpu-proof.json
 ```
 
-The `trap` removes the temporary key whether the tests pass or fail. Use your
+`mktemp` creates a uniquely named file readable only by the runner user, and
+the `trap` removes it whether the tests pass or fail. Use your
 platform's secret-file mechanism where available.
 
 ## Enforce the origin mode and signer

@@ -29,22 +29,23 @@ jobs:
         env:
           # The SSH private key used for signing.
           # Store it as a GitHub Actions secret (Settings → Secrets → Actions).
-          # Generate with: ssh-keygen -t ed25519 -f ci-signing-key -N ""
+          # Generate it outside any repository checkout:
+          #   ssh-keygen -t ed25519 -f ci-signing-key -N ""
           # Its fingerprint, for the policy: ssh-keygen -lf ci-signing-key.pub
           # Add ci-signing-key.pub to the GitHub account named below
           # (Settings → SSH keys) so verification works.
           GPU_PROOF_KEY_DATA: ${{ secrets.GPU_PROOF_SIGNING_KEY }}
         run: |
-          # Write the key to a mode-0600 file for the duration of this step
+          # Write the key to a uniquely named file only this user can read,
           # and remove it whether the tests pass or fail.
-          trap 'rm -f /tmp/ci-signing-key' EXIT
-          install -m 600 /dev/null /tmp/ci-signing-key
-          printf '%s\n' "$GPU_PROOF_KEY_DATA" > /tmp/ci-signing-key
+          KEY_FILE="$(mktemp "$RUNNER_TEMP/gpu-proof-key.XXXXXX")"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s\n' "$GPU_PROOF_KEY_DATA" > "$KEY_FILE"
 
           pytest tests/ \
             --gpu-proof-enable \
             --gpu-proof-mode=ci-gpu \
-            --gpu-proof-key=/tmp/ci-signing-key \
+            --gpu-proof-key="$KEY_FILE" \
             --gpu-proof-github-user=YOUR_CI_ACCOUNT \
             --gpu-proof-out=gpu-proof.json \
             -v
