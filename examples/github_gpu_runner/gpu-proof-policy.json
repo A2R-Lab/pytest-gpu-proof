@@ -1,0 +1,8 @@
+{
+  "signer_mode": "restricted",
+  "allowed_signers": ["YOUR_CI_ACCOUNT"],
+  "allowed_key_fingerprints": ["SHA256:FINGERPRINT_OF_ci-signing-key.pub"],
+  "require_mode": "ci-gpu",
+  "max_age_days": 7,
+  "allow_dirty": false
+}

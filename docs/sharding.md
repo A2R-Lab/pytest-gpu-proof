@@ -39,9 +39,12 @@ session failed.
 The merged receipt records input source names, counts, times, and recorded
 signers, then signs the result with the merger's key. Input signatures are
 provenance, not verified during an offline merge, unless `--verify-inputs` is
-passed: then every input must verify against its signer's current GitHub keys
-(unsigned inputs are refused) before the union is formed. The merger attests
-to the union either way.
+passed: then the signature of every shard file named on the command line must
+verify against its signer's current GitHub keys (unsigned inputs are refused)
+before the union is formed. That check authenticates signatures only. It does
+not apply a verification policy to each shard, and it does not authenticate
+the receipt given to `--carry-from`. The merger attests to the union either
+way.
 
 ## Carry forward unchanged shards
 

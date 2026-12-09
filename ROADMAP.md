@@ -4,7 +4,6 @@ The current focus is a small, auditable receipt format and strict local-to-CI
 workflow. Candidate future work:
 
 - SSHSIG-compatible signing, SSH-agent signing, and hardware-backed keys;
-- optional verification of every input shard signature before merge;
 - CI-issued nonce/challenge mode for stronger replay resistance;
 - Sigstore/OIDC provenance for controlled CI-GPU runs;
 - archived signer-key evidence or transparency integration;

@@ -52,7 +52,10 @@ cd pytest-gpu-proof
 python -m pip install -e ".[dev]"
 ```
 
-Requirements: Python 3.10+, pytest 7+, and `cryptography` 41+.
+Requirements: Python 3.9+, pytest 7+, and `cryptography` 41+. Recording also
+needs a Git repository with at least one commit and an SSH private-key file
+whose public key is registered on the GitHub account you name. Verification
+fetches that account's public keys from github.com.
 
 ## Quick start
 
@@ -73,19 +76,34 @@ def test_rnea(gpu_proof_check):
     )
 ```
 
-Run from the root of the project being attested:
+Add a CPU-only CI job that verifies the receipt. `fetch-depth: 0` gives CI
+enough history to establish that the commit the receipt names is an ancestor:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: actions/setup-python@v5
+  with:
+    python-version: "3.12"
+- run: pip install pytest-gpu-proof
+- run: gpu-proof verify --receipt gpu-proof.json --repo .
+```
+
+Commit the test and the workflow before recording: the receipt fingerprints
+every tracked file, so a file added afterward invalidates it. The working tree
+must be clean when you record and when you verify. Untracked files count, so
+list build output and caches such as `.pytest_cache/` and `__pycache__/` in
+`.gitignore`.
+
+Then record and check, from the root of the project being attested:
 
 ```bash
 pytest tests/gpu --gpu-proof-enable --gpu-proof-github-user YOUR_USER
 gpu-proof verify --receipt gpu-proof.json --repo .
 ```
 
-Commit `gpu-proof.json` with the code, then add a CPU-only CI step:
-
-```yaml
-- name: Verify local GPU test receipt
-  run: gpu-proof verify --receipt gpu-proof.json --repo .
-```
+Commit `gpu-proof.json` and push.
 
 Receipt creation is fail-closed. A missing key, invalid Git state, empty
 fingerprint scope, no selected tests, or write failure makes pytest fail and
@@ -276,8 +294,8 @@ gpu-proof merge receipts/a.json receipts/b.json --out gpu-proof.json
 
 The merger refuses mixed commits, schemas, global fingerprints, modes,
 runtime environments, duplicate tests, and duplicate shard names. It records
-input provenance but does not verify each input signature; the merger signs
-for the union. See [sharding and carry-forward](docs/sharding.md).
+input provenance and signs for the union. It checks the signature of each
+input shard file only when `--verify-inputs` is passed. See [sharding and carry-forward](docs/sharding.md).
 
 Carry-forward (`gpu-proof merge ... --carry-from last-green.json`) grafts an
 absent old shard only when its receipt commit is an ancestor of the current
@@ -306,7 +324,7 @@ python -m build
 python -m twine check --strict dist/*
 ```
 
-CI tests Python 3.10–3.13 and enforces 100% line and branch coverage. See
+CI tests Python 3.9–3.13 and enforces 100% line and branch coverage. See
 [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and
 [RELEASING.md](RELEASING.md).
 

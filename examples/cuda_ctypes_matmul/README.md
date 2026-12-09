@@ -1,7 +1,7 @@
 # CUDA ctypes matrix multiplication
 
 This example builds a small CUDA shared library with a C ABI, loads it with
-Python `ctypes`, and verifies it with `pytest-gpu-proof`.
+Python `ctypes`, and records a signed receipt of its test with `pytest-gpu-proof`.
 
 The exported operation is:
 
