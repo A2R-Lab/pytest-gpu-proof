@@ -32,7 +32,8 @@ registers the name — no separate name registration step.
 
 ## Per release
 
-1. Update `version` in `pyproject.toml` and add a dated section
+1. Update `version` in `pyproject.toml` and `__version__` in
+   `src/pytest_gpu_proof/__init__.py` (the receipt records the latter), and add a dated section
    for it at the top of `CHANGELOG.md`. Commit via the normal branch → PR → CI
    green → merge flow.
 2. Dry run: Actions → **Publish (TestPyPI)** → "Run workflow", then

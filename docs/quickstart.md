@@ -45,45 +45,11 @@ The fixture calls the reference and candidate with the same arguments. A
 failed comparison fails pytest and is recorded. Plain marked tests are also
 supported when comparison happens elsewhere.
 
-## 3. Record
+## 3. Add the CI job, then commit everything
 
-```bash
-pytest tests/gpu \
-  --gpu-proof-enable \
-  --gpu-proof-github-user YOUR_GITHUB_USER
-```
-
-The command writes `gpu-proof.json` only after a complete selected collection
-has a terminal outcome. Setup failures, teardown failures, selected skips, and
-session failure are recorded as such.
-
-By default every Git-tracked file is fingerprinted. If runtime behavior also
-depends on generated or ignored inputs, name them explicitly:
-
-```bash
-pytest tests/gpu --gpu-proof-enable \
-  --gpu-proof-fingerprint-extra-paths=generated/kernel_table.cuh
-```
-
-## 4. Verify locally
-
-```bash
-gpu-proof verify --receipt gpu-proof.json --repo .
-```
-
-Verification fetches the current public SSH keys for the signed GitHub user.
-It then validates the signature, manifest, Git ancestry, clean-tree state,
-complete outcomes, and freshness.
-
-## 5. Commit and verify in CPU-only CI
-
-```bash
-git add gpu-proof.json
-git commit -m "Record local GPU correctness receipt"
-```
-
-The checkout needs full history: the receipt names the commit before the one
-that adds it, and the verifier checks that it is an ancestor.
+By default the receipt fingerprints every Git-tracked file, so anything you
+add after recording invalidates the receipt. Add the verification job, your
+ignore rules and any policy file now, before the first recording.
 
 ```yaml
 - uses: actions/checkout@v4
@@ -96,8 +62,12 @@ that adds it, and the verifier checks that it is an ancestor.
 - run: gpu-proof verify --receipt gpu-proof.json --repo .
 ```
 
-For a repository trust policy, write it as JSON, or as YAML after installing
-`pytest-gpu-proof[yaml]`:
+`fetch-depth: 0` gives CI enough history to establish ancestry: the receipt
+names an earlier commit, and the verifier checks that it is an ancestor of the
+one being tested.
+
+A repository trust policy is optional. Write it as JSON, or as YAML after
+installing `pytest-gpu-proof[yaml]`:
 
 ```yaml
 # gpu-proof-policy.yaml
@@ -112,6 +82,54 @@ allow_dirty: false
 - run: pip install "pytest-gpu-proof[yaml]"
 - run: gpu-proof verify --receipt gpu-proof.json --repo . --policy gpu-proof-policy.yaml
 ```
+
+Commit the test, the workflow, `.gitignore` and the policy:
+
+```bash
+git add -A
+git commit -m "Add GPU test and receipt verification"
+```
+
+## 4. Record
+
+```bash
+pytest tests/gpu \
+  --gpu-proof-enable \
+  --gpu-proof-github-user YOUR_GITHUB_USER
+```
+
+The command writes `gpu-proof.json` only after a complete selected collection
+has a terminal outcome. Setup failures, teardown failures, selected skips, and
+session failure are recorded as such.
+
+If runtime behavior also depends on generated or ignored inputs, name them
+explicitly:
+
+```bash
+pytest tests/gpu --gpu-proof-enable \
+  --gpu-proof-fingerprint-extra-paths=generated/kernel_table.cuh
+```
+
+## 5. Verify locally
+
+```bash
+gpu-proof verify --receipt gpu-proof.json --repo .
+```
+
+Verification fetches the current public SSH keys for the signed GitHub user.
+It then validates the signature, manifest, Git ancestry, clean-tree state,
+complete outcomes, and freshness.
+
+## 6. Commit the receipt
+
+```bash
+git add gpu-proof.json
+git commit -m "Record local GPU correctness receipt"
+git push
+```
+
+The receipt file is excluded from its own fingerprint, so this commit does not
+invalidate it. Any later change to a fingerprinted file needs a new recording.
 
 Continue with [local mode](local_mode.md), [policy](policy.md), or the bundled
 CUDA examples in the repository's `examples/` directory.

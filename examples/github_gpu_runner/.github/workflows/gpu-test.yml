@@ -30,13 +30,16 @@ jobs:
           # The SSH private key used for signing.
           # Store it as a GitHub Actions secret (Settings → Secrets → Actions).
           # Generate with: ssh-keygen -t ed25519 -f ci-signing-key -N ""
+          # Its fingerprint, for the policy: ssh-keygen -lf ci-signing-key.pub
           # Add ci-signing-key.pub to the GitHub account named below
           # (Settings → SSH keys) so verification works.
           GPU_PROOF_KEY_DATA: ${{ secrets.GPU_PROOF_SIGNING_KEY }}
         run: |
-          # Write the key to disk for the duration of this step
-          echo "$GPU_PROOF_KEY_DATA" > /tmp/ci-signing-key
-          chmod 600 /tmp/ci-signing-key
+          # Write the key to a mode-0600 file for the duration of this step
+          # and remove it whether the tests pass or fail.
+          trap 'rm -f /tmp/ci-signing-key' EXIT
+          install -m 600 /dev/null /tmp/ci-signing-key
+          printf '%s\n' "$GPU_PROOF_KEY_DATA" > /tmp/ci-signing-key
 
           pytest tests/ \
             --gpu-proof-enable \
@@ -46,8 +49,6 @@ jobs:
             --gpu-proof-out=gpu-proof.json \
             -v
 
-          rm -f /tmp/ci-signing-key
-
       - name: Upload receipt as artifact
         uses: actions/upload-artifact@v4
         with:
@@ -56,9 +57,11 @@ jobs:
           retention-days: 90
 
       - name: Verify receipt (self-check)
-        # A ci-gpu receipt verifies only against a policy that lists the
-        # runner key in allowed_key_fingerprints and sets require_mode: ci-gpu.
-        # See docs/ci_gpu_mode.md for the policy file.
+        # A ci-gpu receipt verifies only against a policy whose
+        # allowed_key_fingerprints lists the runner key. require_mode: ci-gpu
+        # additionally rejects a receipt recorded in local mode. Copy
+        # gpu-proof-policy.json from this example to the repository root, fill
+        # in the account and the key fingerprint, and commit it.
         run: |
           gpu-proof verify \
             --receipt gpu-proof.json \

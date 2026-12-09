@@ -33,8 +33,9 @@ jobs:
         env:
           GPU_PROOF_KEY: ${{ secrets.GPU_PROOF_SIGNING_KEY }}
         run: |
+          trap 'rm -f /tmp/gpu-proof-key' EXIT
           install -m 600 /dev/null /tmp/gpu-proof-key
-          printf '%s' "$GPU_PROOF_KEY" > /tmp/gpu-proof-key
+          printf '%s\n' "$GPU_PROOF_KEY" > /tmp/gpu-proof-key
           pytest tests/gpu --gpu-proof-enable \
             --gpu-proof-mode=ci-gpu \
             --gpu-proof-key=/tmp/gpu-proof-key \
@@ -46,8 +47,8 @@ jobs:
           path: gpu-proof.json
 ```
 
-Use your platform's secret-file mechanism where available, and delete the
-temporary key in an `always()` cleanup step.
+The `trap` removes the temporary key whether the tests pass or fail. Use your
+platform's secret-file mechanism where available.
 
 ## Enforce the origin mode and signer
 
@@ -59,6 +60,11 @@ require_mode: ci-gpu
 max_age_days: 7
 allow_dirty: false
 ```
+
+The two mode-related fields do different jobs. A `ci-gpu` receipt is refused
+unless `allowed_key_fingerprints` lists the key that signed it.
+`require_mode: ci-gpu` additionally refuses a receipt recorded in `local`
+mode. The example in `examples/github_gpu_runner/` ships this policy as JSON.
 
 The mode field is signed, so it cannot be changed from `local` after the run.
 It still does not itself prove that GitHub or a particular runner executed the

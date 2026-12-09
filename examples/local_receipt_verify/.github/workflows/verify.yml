@@ -10,8 +10,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      # Full history: the receipt names an earlier commit and the verifier
-      # checks that it is an ancestor of HEAD.
+      # Enough history to establish ancestry: the receipt names an earlier
+      # commit and the verifier checks that it is an ancestor of HEAD.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
