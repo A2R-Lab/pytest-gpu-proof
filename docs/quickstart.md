@@ -83,12 +83,22 @@ allow_dirty: false
 - run: gpu-proof verify --receipt gpu-proof.json --repo . --policy gpu-proof-policy.yaml
 ```
 
-Stage the test, the workflow, `.gitignore` and the policy by path, and look at
-what is staged before committing. Do not use `git add -A` here: it would also
-stage anything else in the checkout, such as a signing key.
+Stage the test and the workflow by path. Do not use `git add -A` here: it
+would also stage anything else in the checkout, such as a signing key.
 
 ```bash
-git add tests/gpu .github/workflows/verify.yml .gitignore gpu-proof-policy.yaml
+git add tests/gpu .github/workflows/verify.yml
+```
+
+If you created a `.gitignore` or a policy file, add them too:
+
+```bash
+git add .gitignore gpu-proof-policy.yaml
+```
+
+Look at what is staged, then commit:
+
+```bash
 git diff --cached --stat
 git commit -m "Add GPU test and receipt verification"
 ```
