@@ -64,11 +64,11 @@
   <section id="get-started" aria-labelledby="start-title">
     <div class="eyebrow">Get started</div>
     <h2 id="start-title">Add receipts to your existing pytest workflow.</h2>
-    <p>Use Python 3.11 or newer and an SSH private-key file whose public key is registered on GitHub. Run these commands from the Git repository you want to test.</p>
+    <p>Use Python 3.9 or newer and an SSH private-key file whose public key is registered on GitHub. Run these commands from the Git repository you want to test.</p>
     <div class="steps">
       <article><h3><span class="step">1</span> Install and select your tests</h3>
         <pre><code>python -m pip install pytest-gpu-proof</code></pre>
-        <p>Add <code>@pytest.mark.gpu_proof</code> to existing GPU tests. Keep their assertions, or use the optional <a href="docs/quickstart/#2-select-and-compare-a-gpu-test">comparison fixture</a> to check a GPU implementation against a reference. Commit your source and test changes before recording.</p>
+        <p>Add <code>@pytest.mark.gpu_proof</code> to existing GPU tests. Keep their assertions, or use the optional <a href="docs/quickstart/#2-select-and-compare-a-gpu-test">comparison fixture</a> to check a GPU implementation against a reference. Add the CI step from step 3 as well, and commit everything before recording: the receipt covers every tracked file.</p>
       </article>
       <article><h3><span class="step">2</span> Run locally and record a receipt</h3>
         <pre><code>pytest tests/gpu --gpu-proof-enable \
@@ -79,7 +79,7 @@ gpu-proof verify --receipt gpu-proof.json --repo .</code></pre>
       <article><h3><span class="step">3</span> Commit the receipt and verify it in CI</h3>
         <pre><code>git add gpu-proof.json
 git commit -m "Record local GPU test receipt"</code></pre>
-        <p>After checking out the repository and installing the plugin on your CPU runner, add this verification step.</p>
+        <p>The CPU runner checks out the repository with full history (<code>fetch-depth: 0</code>), installs the plugin and runs this step, which you committed before recording.</p>
         <pre><code>- name: Verify local GPU test receipt
   run: gpu-proof verify --receipt gpu-proof.json --repo .</code></pre>
       </article>

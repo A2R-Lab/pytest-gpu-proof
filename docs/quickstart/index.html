@@ -379,10 +379,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-record" class="md-nav__link">
+  <a href="#3-add-the-ci-job-then-commit-everything" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Record
+        3. Add the CI job, then commit everything
       
     </span>
   </a>
@@ -390,10 +390,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-verify-locally" class="md-nav__link">
+  <a href="#4-record" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Verify locally
+        4. Record
       
     </span>
   </a>
@@ -401,10 +401,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-commit-and-verify-in-cpu-only-ci" class="md-nav__link">
+  <a href="#5-verify-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Commit and verify in CPU-only CI
+        5. Verify locally
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-commit-the-receipt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Commit the receipt
       
     </span>
   </a>
@@ -657,10 +668,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-record" class="md-nav__link">
+  <a href="#3-add-the-ci-job-then-commit-everything" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Record
+        3. Add the CI job, then commit everything
       
     </span>
   </a>
@@ -668,10 +679,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-verify-locally" class="md-nav__link">
+  <a href="#4-record" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Verify locally
+        4. Record
       
     </span>
   </a>
@@ -679,10 +690,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-commit-and-verify-in-cpu-only-ci" class="md-nav__link">
+  <a href="#5-verify-locally" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Commit and verify in CPU-only CI
+        5. Verify locally
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-commit-the-receipt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Commit the receipt
       
     </span>
   </a>
@@ -714,7 +736,16 @@
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>pytest-gpu-proof
 </code></pre></div>
 <p>Run the following commands from the root of the project whose code will be
-attested. It must be a Git repository.</p>
+attested. You need:</p>
+<ul>
+<li>a Git repository with your changes committed. The working tree must be
+  clean when you record and when you verify. Untracked files count, so list
+  build output and caches such as <code>.pytest_cache/</code> and <code>__pycache__/</code> in
+  <code>.gitignore</code>;</li>
+<li>an SSH private-key file whose public key is registered on your GitHub
+  account;</li>
+<li>network access to github.com when verifying.</li>
+</ul>
 <h2 id="2-select-and-compare-a-gpu-test">2. Select and compare a GPU test</h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
@@ -739,36 +770,24 @@ attested. It must be a Git repository.</p>
 <p>The fixture calls the reference and candidate with the same arguments. A
 failed comparison fails pytest and is recorded. Plain marked tests are also
 supported when comparison happens elsewhere.</p>
-<h2 id="3-record">3. Record</h2>
-<div class="highlight"><pre><span></span><code>pytest<span class="w"> </span>tests/gpu<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--gpu-proof-enable<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--gpu-proof-github-user<span class="w"> </span>YOUR_GITHUB_USER
-</code></pre></div>
-<p>The command writes <code>gpu-proof.json</code> only after a complete selected collection
-has a terminal outcome. Setup failures, teardown failures, selected skips, and
-session failure are represented honestly.</p>
-<p>By default every Git-tracked file is fingerprinted. If runtime behavior also
-depends on generated or ignored inputs, name them explicitly:</p>
-<div class="highlight"><pre><span></span><code>pytest<span class="w"> </span>tests/gpu<span class="w"> </span>--gpu-proof-enable<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--gpu-proof-fingerprint-extra-paths<span class="o">=</span>generated/kernel_table.cuh
-</code></pre></div>
-<h2 id="4-verify-locally">4. Verify locally</h2>
-<div class="highlight"><pre><span></span><code>gpu-proof<span class="w"> </span>verify<span class="w"> </span>--receipt<span class="w"> </span>gpu-proof.json<span class="w"> </span>--repo<span class="w"> </span>.
-</code></pre></div>
-<p>Verification fetches the current public SSH keys for the signed GitHub user.
-It then validates the signature, manifest, Git ancestry, clean-tree state,
-complete outcomes, and freshness.</p>
-<h2 id="5-commit-and-verify-in-cpu-only-ci">5. Commit and verify in CPU-only CI</h2>
-<div class="highlight"><pre><span></span><code>git<span class="w"> </span>add<span class="w"> </span>gpu-proof.json
-git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Record local GPU correctness receipt"</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v5</span>
+<h2 id="3-add-the-ci-job-then-commit-everything">3. Add the CI job, then commit everything</h2>
+<p>By default the receipt fingerprints every Git-tracked file, so anything you
+add after recording invalidates the receipt. Add the verification job, your
+ignore rules and any policy file now, before the first recording.</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">  </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">fetch-depth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v5</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">"3.12"</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install pytest-gpu-proof</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gpu-proof verify --receipt gpu-proof.json --repo .</span>
 </code></pre></div>
-<p>For a repository trust policy:</p>
+<p><code>fetch-depth: 0</code> gives CI enough history to establish ancestry: the receipt
+names an earlier commit, and the verifier checks that it is an ancestor of the
+one being tested.</p>
+<p>A repository trust policy is optional. Write it as JSON, or as YAML after
+installing <code>pytest-gpu-proof[yaml]</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># gpu-proof-policy.yaml</span>
 <span class="nt">signer_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">open</span>
 <span class="nt">max_age_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
@@ -776,8 +795,46 @@ git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </sp
 <span class="nt">required_fingerprint_excluded_paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">gpu-proof.json</span><span class="p p-Indicator">]</span>
 <span class="nt">allow_dirty</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gpu-proof verify --receipt gpu-proof.json --repo . --policy gpu-proof-policy.yaml</span>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install "pytest-gpu-proof[yaml]"</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gpu-proof verify --receipt gpu-proof.json --repo . --policy gpu-proof-policy.yaml</span>
 </code></pre></div>
+<p>Stage the test and the workflow by path. Do not use <code>git add -A</code> here: it
+would also stage anything else in the checkout, such as a signing key.</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>add<span class="w"> </span>tests/gpu<span class="w"> </span>.github/workflows/verify.yml
+</code></pre></div>
+<p>If you created a <code>.gitignore</code> or a policy file, add them too:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>add<span class="w"> </span>.gitignore<span class="w"> </span>gpu-proof-policy.yaml
+</code></pre></div>
+<p>Look at what is staged, then commit:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>diff<span class="w"> </span>--cached<span class="w"> </span>--stat
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Add GPU test and receipt verification"</span>
+</code></pre></div>
+<h2 id="4-record">4. Record</h2>
+<div class="highlight"><pre><span></span><code>pytest<span class="w"> </span>tests/gpu<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--gpu-proof-enable<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--gpu-proof-github-user<span class="w"> </span>YOUR_GITHUB_USER
+</code></pre></div>
+<p>The command writes <code>gpu-proof.json</code> only after a complete selected collection
+has a terminal outcome. Setup failures, teardown failures, selected skips, and
+session failure are recorded as such.</p>
+<p>If runtime behavior also depends on generated or ignored inputs, name them
+explicitly:</p>
+<div class="highlight"><pre><span></span><code>pytest<span class="w"> </span>tests/gpu<span class="w"> </span>--gpu-proof-enable<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--gpu-proof-fingerprint-extra-paths<span class="o">=</span>generated/kernel_table.cuh
+</code></pre></div>
+<h2 id="5-verify-locally">5. Verify locally</h2>
+<div class="highlight"><pre><span></span><code>gpu-proof<span class="w"> </span>verify<span class="w"> </span>--receipt<span class="w"> </span>gpu-proof.json<span class="w"> </span>--repo<span class="w"> </span>.
+</code></pre></div>
+<p>Verification fetches the current public SSH keys for the signed GitHub user.
+It then validates the signature, manifest, Git ancestry, clean-tree state,
+complete outcomes, and freshness.</p>
+<h2 id="6-commit-the-receipt">6. Commit the receipt</h2>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>add<span class="w"> </span>gpu-proof.json
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Record local GPU correctness receipt"</span>
+git<span class="w"> </span>push
+</code></pre></div>
+<p>The receipt file is excluded from its own fingerprint, so this commit does not
+invalidate it. Any later change to a fingerprinted file needs a new recording.</p>
 <p>Continue with <a href="../local_mode/">local mode</a>, <a href="../policy/">policy</a>, or the bundled
 CUDA examples in the repository's <code>examples/</code> directory.</p>
 

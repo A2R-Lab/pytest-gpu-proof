@@ -823,7 +823,7 @@ state at this time</strong>.</p>
 </tr>
 <tr>
 <td>A merged input shard's original signature was verified by the merger</td>
-<td>No</td>
+<td>Only with <code>--verify-inputs</code>, for the shard files named on the command line</td>
 </tr>
 </tbody>
 </table>
@@ -881,10 +881,13 @@ signed payload. The verifier compensates by deriving the policy-checked
 fingerprint from the key that actually verified the signature; pin
 <code>min_schema: 3</code> to refuse legacy receipts entirely once migration is done.</p>
 <h2 id="merge-and-carry-forward">Merge and carry-forward</h2>
-<p>The merger records shard signer provenance but does not fetch keys or verify
-each input signature. The merger's signature attests to the union. A review
-workflow that needs independent shard authentication should verify every
-input before merging.</p>
+<p>The merger records shard signer provenance and its signature attests to the
+union. By default it does not fetch keys or verify each input signature. A
+review workflow that needs independent shard authentication should merge with
+<code>--verify-inputs</code>, which refuses any shard file on the command line whose
+signature does not verify. It checks signatures only: no verification policy
+is applied to each shard, and the <code>--carry-from</code> receipt is not
+authenticated.</p>
 <p>Carry-forward means a test passed at an ancestor commit, with a clean working
 tree, and its declared shard inputs are byte-identical now. A receipt recorded
 dirty is never a carry source: the merged <code>repo.dirty</code> is computed from fresh

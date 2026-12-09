@@ -649,11 +649,15 @@ Choose it when GPU tests must run on a controlled runner rather than a
 developer machine. The verifier binds the mode to the runner's signing key:
 a <code>ci-gpu</code> receipt verifies only when the repository policy lists
 <code>allowed_key_fingerprints</code> and the receipt was signed by one of them, so the
-label cannot be claimed by an arbitrary developer key.</p>
+label cannot be claimed by an arbitrary developer key. Any holder of a listed
+key can still claim it.</p>
 <h2 id="dedicated-signing-identity">Dedicated signing identity</h2>
 <p>Create a dedicated key and register its public half on the GitHub account named
-in the receipt:</p>
-<div class="highlight"><pre><span></span><code>ssh-keygen<span class="w"> </span>-t<span class="w"> </span>ed25519<span class="w"> </span>-f<span class="w"> </span>ci-signing-key<span class="w"> </span>-N<span class="w"> </span><span class="s2">""</span>
+in the receipt. Generate it outside any repository checkout, so the private
+key cannot be staged by accident:</p>
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>~/gpu-proof-keys<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/gpu-proof-keys
+ssh-keygen<span class="w"> </span>-t<span class="w"> </span>ed25519<span class="w"> </span>-f<span class="w"> </span>ci-signing-key<span class="w"> </span>-N<span class="w"> </span><span class="s2">""</span>
+ssh-keygen<span class="w"> </span>-lf<span class="w"> </span>ci-signing-key.pub<span class="w">     </span><span class="c1"># the fingerprint for the policy</span>
 </code></pre></div>
 <p>Store the private key as a protected CI secret. A simplified job is:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">jobs</span><span class="p">:</span>
@@ -669,11 +673,12 @@ in the receipt:</p>
 <span class="w">        </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">GPU_PROOF_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GPU_PROOF_SIGNING_KEY }}</span>
 <span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="w">          </span><span class="no">install -m 600 /dev/null /tmp/gpu-proof-key</span>
-<span class="w">          </span><span class="no">printf '%s' "$GPU_PROOF_KEY" &gt; /tmp/gpu-proof-key</span>
+<span class="w">          </span><span class="no">KEY_FILE="$(mktemp "$RUNNER_TEMP/gpu-proof-key.XXXXXX")"</span>
+<span class="w">          </span><span class="no">trap 'rm -f "$KEY_FILE"' EXIT</span>
+<span class="w">          </span><span class="no">printf '%s\n' "$GPU_PROOF_KEY" &gt; "$KEY_FILE"</span>
 <span class="w">          </span><span class="no">pytest tests/gpu --gpu-proof-enable \</span>
 <span class="w">            </span><span class="no">--gpu-proof-mode=ci-gpu \</span>
-<span class="w">            </span><span class="no">--gpu-proof-key=/tmp/gpu-proof-key \</span>
+<span class="w">            </span><span class="no">--gpu-proof-key="$KEY_FILE" \</span>
 <span class="w">            </span><span class="no">--gpu-proof-github-user=gpu-ci \</span>
 <span class="w">            </span><span class="no">--gpu-proof-out=gpu-proof.json</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/upload-artifact@v4</span>
@@ -681,8 +686,9 @@ in the receipt:</p>
 <span class="w">          </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gpu-proof-receipt</span>
 <span class="w">          </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gpu-proof.json</span>
 </code></pre></div>
-<p>Use your platform's secret-file mechanism where available, and delete the
-temporary key in an <code>always()</code> cleanup step.</p>
+<p><code>mktemp</code> creates a uniquely named file readable only by the runner user, and
+the <code>trap</code> removes it whether the tests pass or fail. Use your
+platform's secret-file mechanism where available.</p>
 <h2 id="enforce-the-origin-mode-and-signer">Enforce the origin mode and signer</h2>
 <div class="highlight"><pre><span></span><code><span class="nt">signer_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">restricted</span>
 <span class="nt">allowed_signers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">gpu-ci</span><span class="p p-Indicator">]</span>
@@ -691,6 +697,10 @@ temporary key in an <code>always()</code> cleanup step.</p>
 <span class="nt">max_age_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span>
 <span class="nt">allow_dirty</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
+<p>The two mode-related fields do different jobs. A <code>ci-gpu</code> receipt is refused
+unless <code>allowed_key_fingerprints</code> lists the key that signed it.
+<code>require_mode: ci-gpu</code> additionally refuses a receipt recorded in <code>local</code>
+mode. The example in <code>examples/github_gpu_runner/</code> ships this policy as JSON.</p>
 <p>The mode field is signed, so it cannot be changed from <code>local</code> after the run.
 It still does not itself prove that GitHub or a particular runner executed the
 tests; the controlled workflow and key custody provide that operational trust.</p>
